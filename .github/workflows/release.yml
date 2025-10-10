@@ -1,0 +1,174 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release (e.g., v1.0.0)"
+        required: true
+        type: string
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v2
+
+      - name: Create virtual environment
+        run: uv venv
+
+      - name: Install dependencies
+        run: |
+          source .venv/bin/activate
+          uv pip install -e ".[dev]"
+          uv pip install build twine
+
+      - name: Run tests
+        run: |
+          source .venv/bin/activate
+          pytest
+
+      - name: Run security checks
+        run: |
+          source .venv/bin/activate
+          bandit -r bingbang
+
+      - name: Build package
+        run: |
+          source .venv/bin/activate
+          python -m build
+
+      - name: Check package
+        run: |
+          source .venv/bin/activate
+          twine check dist/*
+
+      - name: Get version
+        id: get_version
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          else
+            echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Generate changelog
+        id: changelog
+        run: |
+          if [[ -f CHANGELOG.md ]]; then
+            # Extract changelog for this version
+            sed -n "/^## \[${{ steps.get_version.outputs.version }}\]/,/^## \[/p" CHANGELOG.md | sed '$d' > release_notes.md
+          else
+            echo "## Changes in ${{ steps.get_version.outputs.version }}" > release_notes.md
+            echo "" >> release_notes.md
+            echo "### Features" >> release_notes.md
+            echo "- New features and improvements" >> release_notes.md
+            echo "" >> release_notes.md
+            echo "### Bug Fixes" >> release_notes.md
+            echo "- Bug fixes and patches" >> release_notes.md
+            echo "" >> release_notes.md
+            echo "### Dependencies" >> release_notes.md
+            echo "- Dependency updates" >> release_notes.md
+          fi
+
+      - name: Create Release
+        id: create_release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ steps.get_version.outputs.version }}
+          release_name: Release ${{ steps.get_version.outputs.version }}
+          draft: false
+          prerelease: false
+          body_path: release_notes.md
+
+      - name: Upload wheel to release
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: dist/bingbang-${{ steps.get_version.outputs.version #v* }}-py3-none-any.whl
+          asset_name: bingbang-${{ steps.get_version.outputs.version #v* }}-py3-none-any.whl
+          asset_content_type: application/zip
+
+      - name: Upload source distribution to release
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: dist/bingbang-${{ steps.get_version.outputs.version #v* }}.tar.gz
+          asset_name: bingbang-${{ steps.get_version.outputs.version #v* }}.tar.gz
+          asset_content_type: application/gzip
+
+      - name: Upload all artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: release-artifacts-${{ steps.get_version.outputs.version }}
+          path: dist/
+          retention-days: 90
+
+      - name: Publish to PyPI (optional)
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: |
+          source .venv/bin/activate
+          # Uncomment the next line to publish to PyPI
+          # twine upload dist/*
+
+  test-release:
+    runs-on: ubuntu-latest
+    needs: release
+    if: always()
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v3
+        with:
+          name: release-artifacts-${{ needs.release.outputs.version || github.ref_name }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v2
+
+      - name: Test installation from wheel
+        run: |
+          uv venv test-wheel
+          source test-wheel/bin/activate
+          uv pip install *.whl
+          python -c "import bingbang; print(f'Successfully installed bingbang {bingbang.__version__}')"
+          python -m bingbang.cli version
+
+      - name: Test installation from source
+        run: |
+          uv venv test-source
+          source test-source/bin/activate
+          uv pip install *.tar.gz
+          python -c "import bingbang; print(f'Successfully installed bingbang {bingbang.__version__}')"
+          python -m bingbang.cli version

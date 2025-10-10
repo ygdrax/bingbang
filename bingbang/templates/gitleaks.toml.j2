@@ -1,0 +1,101 @@
+# Gitleaks configuration file
+# https://github.com/gitleaks/gitleaks
+
+title = "Gitleaks Configuration for {{ project_name }}"
+
+# Global settings
+[extend]
+# Extend default gitleaks configuration
+useDefault = true
+
+# Custom rules
+[[rules]]
+id = "custom-api-key"
+description = "Custom API Key"
+regex = '''(?i)(api[_-]?key|apikey)['"\\s]*[:=]['"\\s]*[a-zA-Z0-9]{20,}'''
+tags = ["key", "API"]
+
+[[rules]]
+id = "custom-secret-key"
+description = "Custom Secret Key"
+regex = '''(?i)(secret[_-]?key|secretkey)['"\\s]*[:=]['"\\s]*[a-zA-Z0-9]{20,}'''
+tags = ["key", "secret"]
+
+[[rules]]
+id = "custom-password"
+description = "Custom Password"
+regex = '''(?i)(password|passwd|pwd)['"\\s]*[:=]['"\\s]*[a-zA-Z0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]{8,}'''
+tags = ["password"]
+
+[[rules]]
+id = "custom-token"
+description = "Custom Token"
+regex = '''(?i)(token|auth[_-]?token)['"\\s]*[:=]['"\\s]*[a-zA-Z0-9]{20,}'''
+tags = ["token"]
+
+# Allowlist configurations
+[[rules.allowlist]]
+description = "Ignore test files"
+paths = [
+    '''tests/.*''',
+    '''test_.*\.py''',
+    '''.*/test_.*''',
+]
+
+[[rules.allowlist]]
+description = "Ignore example configurations"
+paths = [
+    '''examples/.*''',
+    '''docs/.*''',
+    '''.*\.example''',
+    '''.*\.sample''',
+]
+
+[[rules.allowlist]]
+description = "Ignore placeholder values"
+regexes = [
+    '''your[_-]?(api[_-]?key|secret|token|password)''',
+    '''example[_-]?(api[_-]?key|secret|token|password)''',
+    '''test[_-]?(api[_-]?key|secret|token|password)''',
+    '''placeholder[_-]?(api[_-]?key|secret|token|password)''',
+    '''fake[_-]?(api[_-]?key|secret|token|password)''',
+    '''dummy[_-]?(api[_-]?key|secret|token|password)''',
+    '''sample[_-]?(api[_-]?key|secret|token|password)''',
+]
+
+# File type allowlist
+[[rules.allowlist]]
+description = "Ignore common non-sensitive files"
+files = [
+    '''.*\.md$''',
+    '''.*\.txt$''',
+    '''.*\.rst$''',
+    '''.*\.log$''',
+    '''.*\.lock$''',
+    '''.*\.toml$''',
+    '''.*\.yaml$''',
+    '''.*\.yml$''',
+    '''.*\.json$''',
+    '''LICENSE.*''',
+    '''CHANGELOG.*''',
+    '''README.*''',
+]
+
+# Path configurations
+[extend.allowlist]
+paths = [
+    '''.git/.*''',
+    '''node_modules/.*''',
+    '''vendor/.*''',
+    '''.venv/.*''',
+    '''venv/.*''',
+    '''env/.*''',
+    '''__pycache__/.*''',
+    '''.pytest_cache/.*''',
+    '''.mypy_cache/.*''',
+    '''.ruff_cache/.*''',
+    '''htmlcov/.*''',
+    '''dist/.*''',
+    '''build/.*''',
+    '''*.egg-info/.*''',
+]

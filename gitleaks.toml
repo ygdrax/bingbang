@@ -1,0 +1,100 @@
+# Gitleaks configuration for bingbang project
+# https://github.com/gitleaks/gitleaks
+
+title = "Gitleaks Configuration for Bingbang"
+
+# Global settings
+[extend]
+# Extend default gitleaks configuration
+useDefault = true
+
+# Custom rules for development tools
+[[rules]]
+id = "custom-api-key"
+description = "Custom API Key"
+regex = '''(?i)(api[_-]?key|apikey)['"\\s]*[:=]['"\\s]*[a-zA-Z0-9]{20,}'''
+tags = ["key", "API"]
+
+[[rules]]
+id = "custom-secret-key"
+description = "Custom Secret Key"
+regex = '''(?i)(secret[_-]?key|secretkey)['"\\s]*[:=]['"\\s]*[a-zA-Z0-9]{20,}'''
+tags = ["key", "secret"]
+
+[[rules]]
+id = "pypi-token"
+description = "PyPI Token"
+regex = '''pypi-[a-zA-Z0-9_-]{20,}'''
+tags = ["token", "pypi"]
+
+# Allowlist configurations
+[[rules.allowlist]]
+description = "Ignore test files and templates"
+paths = [
+    '''tests/.*''',
+    '''test_.*\.py''',
+    '''.*/test_.*''',
+    '''.*\.j2$''',
+    '''bingbang/templates/.*''',
+]
+
+[[rules.allowlist]]
+description = "Ignore example and documentation files"
+paths = [
+    '''examples/.*''',
+    '''docs/.*''',
+    '''.*\.example''',
+    '''.*\.sample''',
+    '''README.*''',
+    '''CHANGELOG.*''',
+]
+
+[[rules.allowlist]]
+description = "Ignore placeholder values in templates and examples"
+regexes = [
+    '''your[_-]?(api[_-]?key|secret|token|password)''',
+    '''example[_-]?(api[_-]?key|secret|token|password)''',
+    '''test[_-]?(api[_-]?key|secret|token|password)''',
+    '''placeholder[_-]?(api[_-]?key|secret|token|password)''',
+    '''fake[_-]?(api[_-]?key|secret|token|password)''',
+    '''dummy[_-]?(api[_-]?key|secret|token|password)''',
+    '''sample[_-]?(api[_-]?key|secret|token|password)''',
+    '''\{\{\s*(github_username|author|email|project_name)\s*\}\}''',
+]
+
+# File type allowlist
+[[rules.allowlist]]
+description = "Ignore common non-sensitive files"
+files = [
+    '''.*\.md$''',
+    '''.*\.txt$''',
+    '''.*\.rst$''',
+    '''.*\.log$''',
+    '''.*\.lock$''',
+    '''.*\.toml$''',
+    '''.*\.yaml$''',
+    '''.*\.yml$''',
+    '''.*\.json$''',
+    '''LICENSE.*''',
+    '''Makefile''',
+]
+
+# Path configurations
+[extend.allowlist]
+paths = [
+    '''.git/.*''',
+    '''node_modules/.*''',
+    '''vendor/.*''',
+    '''.venv/.*''',
+    '''venv/.*''',
+    '''env/.*''',
+    '''__pycache__/.*''',
+    '''.pytest_cache/.*''',
+    '''.mypy_cache/.*''',
+    '''.ruff_cache/.*''',
+    '''htmlcov/.*''',
+    '''dist/.*''',
+    '''build/.*''',
+    '''*.egg-info/.*''',
+    '''.github/.*''',
+]

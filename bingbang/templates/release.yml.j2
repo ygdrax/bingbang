@@ -1,0 +1,123 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release (e.g., v1.0.0)"
+        required: true
+        type: string
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v2
+
+      - name: Create virtual environment
+        run: uv venv
+
+      - name: Install dependencies
+        run: |
+          source .venv/bin/activate
+          uv pip install -e ".[dev]"
+          uv pip install build twine
+
+      - name: Run tests
+        run: |
+          source .venv/bin/activate
+          pytest
+
+      - name: Run security checks
+        run: |
+          source .venv/bin/activate
+          bandit -r {{ project_slug }} || echo "No Python files to scan yet"
+
+      - name: Build package
+        run: |
+          source .venv/bin/activate
+          python -m build
+
+      - name: Check package
+        run: |
+          source .venv/bin/activate
+          twine check dist/*
+
+      - name: Get version
+        id: get_version
+        run: |
+          if [[ "${{ "{{" }} github.event_name {{ "}}" }}" == "workflow_dispatch" ]]; then
+            echo "version=${{ "{{" }} github.event.inputs.version {{ "}}" }}" >> $GITHUB_OUTPUT
+          else
+            echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create Release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ "{{" }} secrets.GITHUB_TOKEN {{ "}}" }}
+        with:
+          tag_name: ${{ "{{" }} steps.get_version.outputs.version {{ "}}" }}
+          release_name: Release ${{ "{{" }} steps.get_version.outputs.version {{ "}}" }}
+          draft: false
+          prerelease: false
+          body: |
+            ## Changes in ${{ "{{" }} steps.get_version.outputs.version {{ "}}" }}
+            
+            ### Features
+            - New features and improvements
+            
+            ### Bug Fixes
+            - Bug fixes and patches
+            
+            ### Dependencies
+            - Dependency updates
+            
+            **Full Changelog**: https://github.com/{{ github_username }}/{{ project_name }}/compare/v0.0.0...${{ "{{" }} steps.get_version.outputs.version {{ "}}" }}
+
+      - name: Upload Release Assets
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ "{{" }} secrets.GITHUB_TOKEN {{ "}}" }}
+        with:
+          upload_url: ${{ "{{" }} steps.create_release.outputs.upload_url {{ "}}" }}
+          asset_path: ./dist/
+          asset_name: dist
+          asset_content_type: application/zip
+
+      - name: Publish to PyPI
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ "{{" }} secrets.PYPI_API_TOKEN {{ "}}" }}
+        run: |
+          source .venv/bin/activate
+          twine upload dist/*
+
+      - name: Publish to GitHub Packages
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ "{{" }} secrets.GITHUB_TOKEN {{ "}}" }}
+          TWINE_REPOSITORY_URL: https://upload.pypi.org/legacy/
+        run: |
+          source .venv/bin/activate
+          # Configure for GitHub Packages if needed
+          # twine upload --repository-url https://upload.pypi.org/legacy/ dist/*

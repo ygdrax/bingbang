@@ -1,0 +1,114 @@
+# {{ project_name }}
+
+{{ description }}
+
+## Features
+
+- Modern Python development with uv
+- Code quality with Ruff and Bandit
+- Security scanning with Bandit and Gitleaks
+- Testing with pytest
+- CI/CD with GitHub Actions
+- Automated dependency updates with Dependabot
+- Pre-commit hooks for code quality
+- Type checking with mypy
+- Code coverage reporting
+
+## Quick Start
+
+```bash
+# Clone the repository
+git clone https://github.com/{{ github_username }}/{{ project_name }}.git
+cd {{ project_name }}
+
+# Create and activate virtual environment
+uv venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+
+# Install dependencies
+uv pip install -e ".[dev]"
+
+# Install pre-commit hooks
+pre-commit install
+
+# Run tests
+make test
+
+# Check code quality
+make check
+```
+
+## Development
+
+### Setup Development Environment
+
+```bash
+# Install development dependencies
+make install-dev
+
+# Install pre-commit hooks
+pre-commit install
+
+# Run all checks
+make check
+```
+
+### Available Make Commands
+
+```bash
+make help          # Show available commands
+make install       # Install package
+make install-dev   # Install with development dependencies
+make test          # Run tests
+make test-cov      # Run tests with coverage
+make lint          # Run linting (ruff)
+make format        # Format code (ruff)
+make type-check    # Run type checking (mypy)
+make security      # Run security checks (bandit)
+make gitleaks      # Run gitleaks security scan
+make check         # Run all checks (lint, type-check, security, gitleaks)
+make clean         # Clean cache and build artifacts
+make pre-commit    # Run pre-commit hooks
+```
+
+## Project Structure
+
+```
+```
+{{ project_name }}/
+├── {{ project_slug }}/          # Main package
+│   └── __init__.py
+├── tests/                   # Test files
+│   ├── __init__.py
+│   └── test_basic.py
+├── .github/
+```
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Make your changes
+4. Run the test suite (`make test`)
+5. Run quality checks (`make check`)
+6. Commit your changes (`git commit -m 'Add amazing feature'`)
+7. Push to the branch (`git push origin feature/amazing-feature`)
+8. Open a Pull Request
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## Author
+
+**{{ author }}** - {{ email }}
+
+GitHub: [@{{ github_username }}](https://github.com/{{ github_username }})
+
+## Acknowledgments
+
+- Built with [uv](https://github.com/astral-sh/uv) for fast Python package management
+- Code quality ensured by [Ruff](https://github.com/astral-sh/ruff)
+- Security scanning with [Bandit](https://github.com/PyCQA/bandit) and [Gitleaks](https://github.com/gitleaks/gitleaks)
+- Testing with [pytest](https://pytest.org/)
+- Type checking with [mypy](https://mypy.readthedocs.io/)
