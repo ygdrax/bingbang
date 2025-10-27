@@ -123,7 +123,7 @@ jobs:
           asset_content_type: application/gzip
 
       - name: Upload all artifacts
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v5
         with:
           name: release-artifacts-${{ steps.get_version.outputs.version }}
           path: dist/
